@@ -18,6 +18,8 @@ st.markdown("""
 
 st.title("🌍 Observatoire de la Population Mondiale en Temps Réel")
 st.write(f"Mise à jour en continu • **{datetime.now().strftime('%d %B %Y')}**")
+# AJOUT : Un espace réservé pour la date qui change toute seule
+date_place = st.empty()
 st.write("---")
 
 # --- SCRAPING DE L'HISTORIQUE ---
@@ -42,7 +44,6 @@ def obtenir_historique():
                     pops.append(int(c[1].text.replace("\xa0", "")))
             except: continue
     
-    # Données continents triées pour le dégradé de couleurs
     df_c = pd.DataFrame({
         'Continent': ['Asie', 'Afrique', 'Europe', 'Am. Nord', 'Am. Sud', 'Océanie'],
         'Population': [4776000000, 1493000000, 742000000, 610000000, 439000000, 46000000]
@@ -62,7 +63,9 @@ ans_complet = ans + [2026]
 pops_complet = pops + [v_pop]
 
 # --- AFFICHAGE DES COMPTEURS ---
-st.subheader("Compteurs de croissance en direct")
+st.subheader("Statistiques en direct")
+nj_place = st.empty() 
+
 col1, col2, col3 = st.columns(3)
 p_place = col1.empty()
 n_place = col2.empty()
@@ -87,20 +90,9 @@ with c_left:
 
 with c_right:
     st.subheader("Répartition par Continent")
-    
-    # COULEURS : Vert (max) vers Rouge (min)
-    # On crée une liste de couleurs allant du vert au rouge
     couleurs_custom = ['#2ca02c', '#92d050', '#ffff00', '#ffc000', '#ff8000', '#d62728']
-    
     fig2, ax2 = plt.subplots(figsize=(7, 7))
-    ax2.pie(
-        df_c['Population'], 
-        labels=df_c['Continent'], 
-        autopct='%1.1f%%', 
-        startangle=140, 
-        colors=couleurs_custom,
-        wedgeprops={'edgecolor': 'white', 'linewidth': 2}
-    )
+    ax2.pie(df_c['Population'], labels=df_c['Continent'], autopct='%1.1f%%', startangle=140, colors=couleurs_custom, wedgeprops={'edgecolor': 'white', 'linewidth': 2})
     st.pyplot(fig2)
 
 # --- BOUCLE LIVE ---
@@ -109,12 +101,23 @@ while True:
     v_naiss += step_n
     v_deces += step_d
     
+    maintenant = datetime.now()
+    
+    # MISE À JOUR DE LA DATE EN TEMPS RÉEL
+    date_place.write(f"Mise à jour en continu • **{maintenant.strftime('%d %B %Y - %H:%M:%S')}**")
+    
+    # Calcul journalier
+    sec_depuis_minuit = (maintenant.hour * 3600) + (maintenant.minute * 60) + maintenant.second
+    naiss_aujourdhui = sec_depuis_minuit * step_n
+    
+    # MISE À JOUR DES COMPTEURS
+    nj_place.metric(f"Naissances aujourd'hui ({maintenant.strftime('%d %b')})", f"{int(naiss_aujourdhui):,}".replace(",", " "))
     p_place.metric("Population Totale", f"{int(v_pop):,}".replace(",", " "))
     n_place.metric("Naissances (2026)", f"{int(v_naiss):,}".replace(",", " "), delta="+ Live")
     d_place.metric("Décès (2026)", f"{int(v_deces):,}".replace(",", " "), delta="- Live", delta_color="inverse")
     
     pourcentage = min(v_pop / 9000000000, 1.0)
     prog_bar.progress(pourcentage)
-    prog_text.write(f"Nous sommes à **{pourcentage*100:.4f}%** du chemin vers les 9 milliards.")
+    prog_text.write(f"Nous sommes à **{pourcentage*100:.6f}%** du chemin vers les 9 milliards.")
     
     time.sleep(1)
