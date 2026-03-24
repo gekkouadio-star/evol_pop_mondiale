@@ -1,0 +1,18 @@
+# Environnements virtuels
+venv/
+.venv/
+env/
+bin/
+lib/
+include/
+
+# Streamlit
+.streamlit/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Système (Mac)
+.DS_Store
