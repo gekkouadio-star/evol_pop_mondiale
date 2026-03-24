@@ -5,6 +5,7 @@ import matplotlib.pyplot as plt
 import pandas as pd
 import time
 from datetime import datetime
+import pytz  # <--- AJOUT pour le fuseau horaire
 
 # --- CONFIGURATION ---
 st.set_page_config(page_title="Live World Pop 2026", layout="wide")
@@ -17,8 +18,8 @@ st.markdown("""
     """, unsafe_allow_html=True)
 
 st.title("🌍 Observatoire de la Population Mondiale en Temps Réel")
-st.write(f"Mise à jour en continu • **{datetime.now().strftime('%d %B %Y')}**")
-# AJOUT : Un espace réservé pour la date qui change toute seule
+
+# Espace réservé pour la date dynamique
 date_place = st.empty()
 st.write("---")
 
@@ -96,22 +97,27 @@ with c_right:
     st.pyplot(fig2)
 
 # --- BOUCLE LIVE ---
+# On définit le fuseau horaire une fois
+tz_paris = pytz.timezone('Europe/Paris')
+
 while True:
+    # 1. Mise à jour de l'heure précise (France)
+    maintenant = datetime.now(tz_paris)
+    
+    # 2. Mise à jour des valeurs numériques
     v_pop += step_p
     v_naiss += step_n
     v_deces += step_d
     
-    maintenant = datetime.now()
-    
-    # MISE À JOUR DE LA DATE EN TEMPS RÉEL
-    date_place.write(f"Mise à jour en continu • **{maintenant.strftime('%d %B %Y - %H:%M:%S')}**")
-    
-    # Calcul journalier
+    # 3. Calcul journalier précis
     sec_depuis_minuit = (maintenant.hour * 3600) + (maintenant.minute * 60) + maintenant.second
     naiss_aujourdhui = sec_depuis_minuit * step_n
     
-    # MISE À JOUR DES COMPTEURS
+    # --- MISE À JOUR VISUELLE ---
+    date_place.write(f"Mise à jour en continu • **{maintenant.strftime('%d %B %Y - %H:%M:%S')}**")
+    
     nj_place.metric(f"Naissances aujourd'hui ({maintenant.strftime('%d %b')})", f"{int(naiss_aujourdhui):,}".replace(",", " "))
+    
     p_place.metric("Population Totale", f"{int(v_pop):,}".replace(",", " "))
     n_place.metric("Naissances (2026)", f"{int(v_naiss):,}".replace(",", " "), delta="+ Live")
     d_place.metric("Décès (2026)", f"{int(v_deces):,}".replace(",", " "), delta="- Live", delta_color="inverse")
